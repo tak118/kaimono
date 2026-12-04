@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="買い物">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>買い物</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1A1A1A;--mut:#6B6B6B;--line:#E8E8E8;--soft:#F5F5F3;--g:#1E6B47;--gs:#EAF3EE;--lo:#FCEBC7;--lo-ink:#7A4A00;--out:#F9D9D4;--out-ink:#9A2A1C;
+  --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Noto Sans JP",system-ui,-apple-system,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.hide{display:none!important}
+.page{padding:calc(var(--st) + 16px) 20px calc(var(--sb) + 96px);max-width:640px;margin:0 auto}
+h1{margin:0;font-size:28px;font-weight:700;line-height:1.2}
+.sub{font-size:13px;color:var(--mut)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{height:36px;padding:0 14px;border-radius:18px;border:1px solid #E3E3E3;background:#fff;font-size:14px;white-space:nowrap;flex:none}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.icard{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;background:#fff}
+.iname{font-size:16px;font-weight:700;line-height:1.3;text-align:left;background:none;border:0;padding:0}
+.istore{font-size:12px;color:var(--mut)}
+.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:2px}
+.seg3 button{height:34px;border-radius:8px;border:1px solid #E3E3E3;background:#fff;font-size:12px;color:var(--mut);padding:0}
+.seg3 button.on-ok{border:0;background:var(--ink);color:#fff;font-weight:700}
+.seg3 button.on-low{border:0;background:var(--lo);color:var(--lo-ink);font-weight:700}
+.seg3 button.on-out{border:0;background:var(--out);color:var(--out-ink);font-weight:700}
+.fab{position:fixed;right:20px;bottom:calc(var(--sb) + 92px);width:56px;height:56px;border-radius:28px;border:0;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #EDEDED;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:var(--sb);z-index:5}
+nav.tabs button{height:68px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mut)}
+nav.tabs button[aria-current=page]{color:var(--g);font-weight:700}
+.scard{border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;background:#fff;text-align:left;width:100%}
+.shead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sname{font-size:20px;font-weight:700}
+.count{font-size:14px;font-weight:700;color:var(--out-ink);white-space:nowrap}
+.count.zero{color:var(--mut);font-weight:400}
+.pay{display:flex;gap:8px;align-items:center;font-size:13px;background:var(--soft);border-radius:10px;padding:8px 10px}
+.list{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.dash{height:52px;border:1px dashed #BDBDBD;border-radius:16px;background:#fff;color:var(--g);font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
+.link{border:0;background:none;color:var(--g);font-size:14px;padding:0;min-height:44px;display:inline-flex;align-items:center;gap:4px}
+.row{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;background:#fff}
+.row.done{background:#FAFAF8;border-color:#EFEFEF}
+.row.done .rname{color:#8A8A8A;text-decoration:line-through}
+.check{width:44px;height:44px;border-radius:22px;border:2px solid #CFCFCF;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
+.row.done .check{border:0;background:var(--g)}
+.rname{font-size:17px;font-weight:700}
+.rsub{font-size:12px;color:var(--mut)}
+.tag{font-size:12px;font-weight:700;border-radius:8px;padding:4px 8px;white-space:nowrap}
+.tag.low{color:var(--lo-ink);background:var(--lo)}.tag.out{color:var(--out-ink);background:var(--out)}
+.sec{font-size:13px;font-weight:700;margin-top:10px}
+.bottombar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #EDEDED;padding:12px 20px calc(var(--sb) + 16px);z-index:6}
+.pri{width:100%;height:52px;border-radius:14px;border:0;background:var(--g);color:#fff;font-size:16px;font-weight:700}
+.pri:disabled{opacity:.5}
+.ghost{width:100%;height:48px;border-radius:14px;border:1px solid #E3E3E3;background:#fff;font-size:15px;color:var(--out-ink)}
+.grp{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-top:20px}
+.grp b{font-size:18px}
+.line{display:flex;justify-content:space-between;align-items:center;min-height:52px;border-bottom:1px solid #EFEFEF;gap:8px}
+.empty{color:var(--mut);font-size:14px;padding:24px 0;text-align:center}
+/* 登録の画面 */
+.sheet{position:fixed;inset:0;background:#fff;z-index:20;overflow-y:auto;padding:calc(var(--st) + 8px) 20px calc(var(--sb) + 100px)}
+.sheet .top{display:flex;justify-content:space-between;align-items:center;max-width:640px;margin:0 auto}
+.sheet .body{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field label,.field .lb{font-size:13px;color:var(--mut)}
+.inp{height:48px;border:1px solid #DADADA;border-radius:12px;padding:0 14px;font-size:16px;background:#fff;width:100%}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{height:44px;padding:0 14px;border-radius:12px;border:1px solid #E3E3E3;background:#fff;font-size:14px}
+.opt[aria-pressed=true]{border:0;background:var(--ink);color:#fff;font-weight:700}
+.opt.multi[aria-pressed=true]{border:1.5px solid var(--g);background:var(--gs);color:var(--g)}
+.opts.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.opts.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.opts.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts.three .opt[data-v=low][aria-pressed=true]{background:var(--lo);color:var(--lo-ink)}
+.opts.three .opt[data-v=out][aria-pressed=true]{background:var(--out);color:var(--out-ink)}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:13px;color:#4A4A4A;line-height:1.6}
+.sheet .bottombar{max-width:none}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 150px);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;font-size:14px;z-index:40;max-width:90vw}
+#login .body{padding-top:40px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ログイン -->
+<section id="login" class="sheet hide" aria-label="ログイン">
+  <div class="body">
+    <h1>買い物</h1>
+    <p class="sub">最初の1回だけログインします。あとは開くだけで使えます。</p>
+    <form id="loginForm" style="display:flex;flex-direction:column;gap:16px;margin-top:8px">
+      <div class="field"><label for="lgEmail">メールアドレス</label><input id="lgEmail" class="inp" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="lgPw">パスワード</label><input id="lgPw" class="inp" type="password" autocomplete="current-password" required></div>
+      <button class="pri" type="submit">ログイン</button>
+      <p id="lgMsg" class="sub" role="alert"></p>
+    </form>
+  </div>
+</section>
+
+<!-- うちにあるもの -->
+<main id="v-home" class="page hide">
+  <div class="chips" id="placeChips" role="group" aria-label="置き場所"></div>
+  <h1>うちにあるもの</h1>
+  <p class="sub" id="syncNote" style="margin:4px 0 8px"></p>
+  <div class="grid" id="homeGrid"></div>
+  <p class="empty hide" id="homeEmpty">この置き場所の品物はまだありません。右下の + から登録できます。</p>
+</main>
+
+<!-- お店 -->
+<main id="v-stores" class="page hide">
+  <p class="sub">今いるお店をタップ</p>
+  <h1>お店</h1>
+  <div class="list" id="storeList"></div>
+  <button class="dash" id="addStoreBtn" style="width:100%;margin-top:12px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>お店を登録する</button>
+  <div class="grp" style="margin-top:32px"><b>払うカード</b><span class="sub">お店の払い方で選べます</span></div>
+  <div id="cardList"></div>
+  <button class="link" id="addCardBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>カードを登録する</button>
+</main>
+
+<!-- お店の中 -->
+<main id="v-instore" class="page hide" style="padding-bottom:calc(var(--sb) + 180px)">
+  <button class="link" id="backStores"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>お店</button>
+  <div class="shead"><h1 id="isName"></h1><button class="link" id="isEdit">編集</button></div>
+  <div class="pay" id="isPay" style="margin-top:6px"></div>
+  <p class="sub" id="isCount" style="margin:10px 0 0"></p>
+  <div id="isMain"></div>
+  <div id="isAlt"></div>
+  <div id="isExtra"></div>
+</main>
+
+<!-- 買うもの -->
+<main id="v-buy" class="page hide">
+  <p class="sub">「少ない」「ない」の品物をお店ごとに</p>
+  <h1>買うもの</h1>
+  <div id="buyList"></div>
+  <p class="empty hide" id="buyEmpty">買うものはありません。</p>
+</main>
+
+<button class="fab hide" id="fab" aria-label="品物カードを足す"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<div class="bottombar hide" id="finishBar"><button class="pri" id="finishBtn">買い物を終える</button></div>
+
+<nav class="tabs hide" id="tabs" aria-label="画面">
+  <button data-v="home" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6 8 6v8H4z"/></svg>うちにあるもの</button>
+  <button data-v="stores"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-4h13L20 9M4 9h16v10H4z"/></svg>お店</button>
+  <button data-v="buy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0"/></svg>買うもの</button>
+</nav>
+
+<!-- 品物カードの登録・編集 -->
+<section id="itemSheet" class="sheet hide" aria-label="品物カード">
+  <div class="top"><button class="link" data-close>やめる</button><b>品物カード</b><span style="width:48px"></span></div>
+  <div class="body">
+    <h1 id="itTitle">品物を登録</h1>
+    <div class="field"><label for="itName">名前</label><input id="itName" class="inp" autocomplete="off"></div>
+    <div class="field"><span class="lb">置き場所</span><div class="opts four" id="itPlace"></div></div>
+    <div class="field"><span class="lb">いつものお店(1つ)</span><div class="opts" id="itStore"></div></div>
+    <div class="field"><span class="lb">ほかに買えるお店(いくつでも)</span><div class="opts" id="itAlt"></div></div>
+    <div class="field"><span class="lb">今の状態</span><div class="opts three" id="itStatus"></div>
+      <span class="sub">「少ない」「ない」にすると、いつものお店の買うものに入ります</span></div>
+    <button class="ghost hide" id="itDelete">この品物カードを消す</button>
+  </div>
+  <div class="bottombar"><button class="pri" id="itSave">登録する</button></div>
+</section>
+
+<!-- お店の登録・編集 -->
+<section id="storeSheet" class="sheet hide" aria-label="お店">
+  <div class="top"><button class="link" data-close>やめる</button><b>お店カード</b><span style="width:48px"></span></div>
+  <div class="body">
+    <h1 id="stTitle">お店を登録</h1>
+    <div class="field"><label for="stName">お店の名前</label><input id="stName" class="inp" placeholder="Google マップの店名" autocomplete="off"></div>
+    <div class="field"><label for="stPay">払い方(このお店で何で払うか)</label><select id="stPay" class="inp"></select>
+      <button class="link" id="stAddCard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>カードを登録する</button></div>
+    <div class="field"><label for="stPts">お店のポイント(なくてもよい)</label><input id="stPts" class="inp" placeholder="例:More Rewards" autocomplete="off"></div>
+    <button class="ghost hide" id="stDelete">このお店を消す</button>
+  </div>
+  <div class="bottombar"><button class="pri" id="stSave">登録する</button></div>
+</section>
+
+<!-- カードの登録・編集 -->
+<section id="cardSheet" class="sheet hide" aria-label="払うカード">
+  <div class="top"><button class="link" data-close>やめる</button><b>払うカード</b><span style="width:48px"></span></div>
+  <div class="body">
+    <h1 id="cdTitle">カードを登録</h1>
+    <div class="field"><label for="cdName">カードの名前</label><input id="cdName" class="inp" autocomplete="off"></div>
+    <div class="field"><span class="lb">種類</span><div class="opts two" id="cdType"></div></div>
+    <div class="field"><label for="cdPts">カードのポイント(デビットならなくてもよい)</label><input id="cdPts" class="inp" autocomplete="off"></div>
+    <div class="note">カード番号・有効期限・セキュリティコードは入れません。どのカードをどのお店で使うかは、資産形成で決めたものを写します。</div>
+    <button class="ghost hide" id="cdDelete">このカードを消す</button>
+  </div>
+  <div class="bottombar"><button class="pri" id="cdSave">登録する</button></div>
+</section>
+
+<div id="toast" class="hide" role="status"></div>
+
+<script type="module">
+// ---- Firebase の設定(プロジェクトを作ったら入れる) ----
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCCl1lxPlG5eWVrYsff6H1lP5-1hjKumB8",
+  authDomain: "kaimono-cbe35.firebaseapp.com",
+  databaseURL: "https://kaimono-cbe35-default-rtdb.firebaseio.com",
+  projectId: "kaimono-cbe35",
+  appId: "1:441239125171:web:4f13d08a10e9b738e604c6"
+};
+const ROOT = "household";
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, setPersistence, indexedDBLocalPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import { getDatabase, ref, onValue, set, update, remove, push, get } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-database.js";
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PLACES = [['fridge','冷蔵庫'],['freezer','冷凍庫'],['pantry','食材庫'],['daily','日用品']];
+const STATUS = [['ok','ある'],['low','少ない'],['out','ない']];
+const ICON_CARD = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A1A1A" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>';
+const ICON_CHECK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+
+let D = { items:{}, stores:{}, cards:{} };
+try { const c = JSON.parse(localStorage.getItem('kaimonoCache') || 'null'); if (c) D = c; } catch {}
+let view = 'home', place = 'fridge', curStore = null, me = null;
+
+const READY = !!FIREBASE_CONFIG.apiKey;
+const app = READY ? initializeApp(FIREBASE_CONFIG) : null;
+const auth = READY ? getAuth(app) : null;
+const db = READY ? getDatabase(app) : null;
+if (READY) setPersistence(auth, indexedDBLocalPersistence).catch(() => setPersistence(auth, browserLocalPersistence).catch(() => {}));
+const R = p => ref(db, ROOT + (p ? '/' + p : ''));
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.remove('hide'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.add('hide'),2200); }
+function fail(e){ console.error(e); toast(navigator.onLine ? '保存できませんでした。もう一度' : '電波がないので、つながったら保存されます'); }
+const write = (p, v) => set(R(p), v).catch(fail);
+const patch = (p, v) => update(R(p), v).catch(fail);
+const del = p => remove(R(p)).catch(fail);
+const stamp = () => ({ updatedAt: Date.now(), by: me?.uid || '' });
+
+// ---- ログイン ----
+if (READY) onAuthStateChanged(auth, u => {
+  me = u;
+  if (!u) { $('#login').classList.remove('hide'); showMain(false); return; }
+  $('#login').classList.add('hide'); showMain(true); subscribe();
+});
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('#lgMsg').textContent = 'ログイン中…';
+  if (!READY) { $('#lgMsg').textContent = 'まだ準備中です'; return; }
+  try { await signInWithEmailAndPassword(auth, $('#lgEmail').value.trim(), $('#lgPw').value); $('#lgPw').value=''; $('#lgMsg').textContent=''; }
+  catch (err) { $('#lgMsg').textContent = 'ログインできませんでした。メールアドレスとパスワードを確かめてください。'; }
+});
+function showMain(on){ ['#tabs'].forEach(s=>$(s).classList.toggle('hide',!on)); if(on) show(view); else ['home','stores','instore','buy'].forEach(v=>$('#v-'+v).classList.add('hide')), $('#fab').classList.add('hide'), $('#finishBar').classList.add('hide'); }
+
+// ---- データ ----
+let subscribed = false;
+function subscribe(){
+  if (subscribed) return; subscribed = true;
+  let first = true;
+  const t = setTimeout(()=>{ $('#syncNote').textContent = 'つながりません。電波を確かめてください'; }, 10000);
+  onValue(R(), snap => {
+    clearTimeout(t); $('#syncNote').textContent = '';
+    const v = snap.val() || {};
+    D = { items: v.items || {}, stores: v.stores || {}, cards: v.cards || {} };
+    try { localStorage.setItem('kaimonoCache', JSON.stringify(D)); } catch {}
+    if (first) { first = false; if (!v.seeded) seed(); }
+    render();
+  }, err => { clearTimeout(t); $('#syncNote').textContent = '読みこめませんでした。このアカウントでは使えないかもしれません'; console.error(err); });
+}
+
+// 最初に入れておくもの(あとで全部変えられる)
+async function seed(){
+  const s = await get(R('seeded')); if (s.exists()) return;
+  const st = { costco:{name:'Costco',pay:'',points:'',order:1}, saveon:{name:'Save-On-Foods',pay:'',points:'More Rewards',order:2}, bcliquor:{name:'BC Liquor',pay:'',points:'',order:3} };
+  const it = [
+    ['卵','fridge','costco'],['牛乳','fridge','saveon'],['ギリシャヨーグルト','fridge','costco'],['豆腐','fridge','saveon'],
+    ['納豆','fridge',''],['味噌','fridge',''],['チーズ','fridge','costco'],['キムチ','fridge','costco'],['ブロッコリー','fridge','saveon'],
+    ['鶏むね肉','freezer','costco',['saveon']],['鮭','freezer','costco'],['冷凍ブロッコリー','freezer','costco'],
+    ['米','pantry','costco'],['しょうゆ','pantry',''],['みりん','pantry',''],['料理酒','pantry',''],['オリーブオイル','pantry','costco'],
+    ['トイレットペーパー','daily','costco'],['ペーパータオル','daily','costco'],['ティッシュ','daily','costco'],['食器用洗剤','daily',''],
+    ['洗濯洗剤','daily','costco'],['ゴミ袋','daily',''],['おむつ','daily','costco'],['おしりふき','daily','costco']
+  ];
+  const items = {}; const now = Date.now();
+  it.forEach(([name,pl,store,alt],i) => { items['i'+(now+i).toString(36)] = { name, place:pl, store, alt: Object.fromEntries((alt||[]).map(a=>[a,true])), status:'ok', inCart:false, createdAt: now+i, updatedAt: now }; });
+  await update(R(), { stores: st, items, seeded: true }).catch(fail);
+}
+
+// ---- 画面切りかえ ----
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => show(b.dataset.v));
+function show(v){
+  view = v;
+  ['home','stores','instore','buy'].forEach(x => $('#v-'+x).classList.toggle('hide', x!==v));
+  document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.v === (v==='instore'?'stores':v); on ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'); });
+  $('#fab').classList.toggle('hide', v!=='home');
+  $('#finishBar').classList.toggle('hide', v!=='instore');
+  $('#tabs').classList.toggle('hide', v==='instore');
+  render(); scrollTo(0,0);
+}
+
+const storesSorted = () => Object.entries(D.stores).sort((a,b)=>(a[1].order||99)-(b[1].order||99) || a[1].name.localeCompare(b[1].name));
+const storeName = id => D.stores[id]?.name || 'お店を決めていない';
+const need = it => it.status==='low' || it.status==='out';
+const itemsArr = () => Object.entries(D.items).sort((a,b)=>(a[1].createdAt||0)-(b[1].createdAt||0));
+function payText(s){ if(!s.pay) return '払い方:まだ決めていない'; if(s.pay==='cash') return '払い方:現金'; const c=D.cards[s.pay]; return c ? `払い方:${c.name}${c.points?'・'+c.points:''}` : '払い方:まだ決めていない'; }
+
+function render(){
+  if (!me) return;
+  if (view==='home') renderHome(); else if (view==='stores') renderStores(); else if (view==='instore') renderInStore(); else renderBuy();
+}
+
+// うちにあるもの
+function renderHome(){
+  $('#placeChips').innerHTML = PLACES.map(([k,l]) => `<button class="chip" data-p="${k}" aria-pressed="${k===place}">${l}</button>`).join('');
+  const list = itemsArr().filter(([,it]) => it.place===place);
+  $('#homeEmpty').classList.toggle('hide', list.length>0);
+  $('#homeGrid').innerHTML = list.map(([id,it]) => `<div class="icard"><button class="iname" data-edit="${esc(id)}">${esc(it.name)}</button><div class="istore">${esc(it.store?storeName(it.store):'お店を決めていない')}</div>
+    <div class="seg3" role="group" aria-label="${esc(it.name)}の状態">${STATUS.map(([k,l]) => `<button data-id="${esc(id)}" data-s="${k}" class="${it.status===k?'on-'+k:''}" aria-pressed="${it.status===k}">${l}</button>`).join('')}</div></div>`).join('');
+}
+$('#placeChips').onclick = e => { const b=e.target.closest('[data-p]'); if(b){ place=b.dataset.p; renderHome(); } };
+$('#homeGrid').onclick = e => {
+  const s = e.target.closest('[data-s]'); if (s) { const id=s.dataset.id; patch('items/'+id, { status:s.dataset.s, inCart:false, ...stamp() }); return; }
+  const ed = e.target.closest('[data-edit]'); if (ed) openItem(ed.dataset.edit);
+};
+$('#fab').onclick = () => openItem(null);
+
+// お店
+function renderStores(){
+  $('#storeList').innerHTML = storesSorted().map(([id,s]) => {
+    const its = itemsArr().filter(([,it]) => need(it) && it.store===id).map(([,it])=>it.name);
+    const alt = itemsArr().filter(([,it]) => need(it) && it.store!==id && it.alt?.[id]).length;
+    return `<button class="scard" data-open="${esc(id)}"><div class="shead"><span class="sname">${esc(s.name)}</span><span class="count ${its.length?'':'zero'}">${its.length?'買うもの '+its.length:'買うものなし'}${alt?` <span class="sub" style="font-weight:400">+ここでも ${alt}</span>`:''}</span></div>
+      ${its.length?`<span class="sub">${esc(its.slice(0,6).join('・'))}${its.length>6?' ほか':''}</span>`:''}
+      <span class="pay">${ICON_CARD}<span>${esc(payText(s))}</span></span>${s.points?`<span class="sub">お店のポイント:${esc(s.points)}</span>`:''}</button>`;
+  }).join('') || '<p class="empty">お店はまだありません。</p>';
+  const cards = Object.entries(D.cards);
+  $('#cardList').innerHTML = cards.length ? cards.map(([id,c]) => `<div class="line"><span><b>${esc(c.name)}</b> <span class="sub">${c.type==='debit'?'デビット':'クレジット'}${c.points?'・'+esc(c.points):''}</span></span><button class="link" data-card="${esc(id)}">編集</button></div>`).join('') : '<p class="sub">まだありません。</p>';
+}
+$('#storeList').onclick = e => { const b=e.target.closest('[data-open]'); if(b){ curStore=b.dataset.open; show('instore'); } };
+$('#cardList').onclick = e => { const b=e.target.closest('[data-card]'); if(b) openCard(b.dataset.card); };
+$('#addStoreBtn').onclick = () => openStore(null);
+$('#addCardBtn').onclick = () => openCard(null);
+
+// お店の中
+function rowHTML(id,it,sub){
+  const done = !!it.inCart;
+  return `<div class="row${done?' done':''}"><button class="check" data-cart="${esc(id)}" aria-label="${esc(it.name)}を${done?'かごから戻す':'かごに入れる'}" aria-pressed="${done}">${done?ICON_CHECK:''}</button>
+    <div style="flex:1"><div class="rname">${esc(it.name)}</div><div class="rsub">${esc(sub)}</div></div>${done?'':`<span class="tag ${it.status}">${it.status==='out'?'ない':'少ない'}</span>`}</div>`;
+}
+function renderInStore(){
+  const s = D.stores[curStore]; if (!s) { show('stores'); return; }
+  $('#isName').textContent = s.name;
+  $('#isPay').innerHTML = ICON_CARD + '<span>' + esc(payText(s)) + '</span>';
+  const all = itemsArr();
+  const main = all.filter(([,it]) => need(it) && it.store===curStore);
+  const alt = all.filter(([,it]) => need(it) && it.store!==curStore && it.alt?.[curStore]);
+  const extra = all.filter(([,it]) => !need(it) && it.store===curStore);
+  const inCart = [...main,...alt].filter(([,it])=>it.inCart).length;
+  $('#isCount').textContent = `ここで買うもの ${main.length+alt.length} ・ かごに ${inCart}`;
+  const place = k => (PLACES.find(p=>p[0]===k)||['',''])[1];
+  $('#isMain').innerHTML = main.length ? `<div class="sec">いつもここで買うもの</div><div class="list">${main.map(([id,it])=>rowHTML(id,it,place(it.place))).join('')}</div>` : '<p class="empty">このお店で買うものはありません。</p>';
+  $('#isAlt').innerHTML = alt.length ? `<div class="sec" style="margin-top:20px">ここでも買えるもの</div><div class="list">${alt.map(([id,it])=>rowHTML(id,it,'いつもは '+storeName(it.store))).join('')}</div>` : '';
+  $('#isExtra').innerHTML = extra.length ? `<div class="sec" style="margin-top:20px;color:var(--mut);font-weight:400">ついでに買うもの</div><div class="opts" style="margin-top:8px">${extra.map(([id,it])=>`<button class="chip" data-extra="${esc(id)}">+ ${esc(it.name)}</button>`).join('')}</div>` : '';
+  $('#finishBtn').disabled = inCart===0;
+  $('#finishBtn').textContent = inCart ? `買い物を終える(${inCart}つを「ある」に)` : '買い物を終える';
+}
+$('#v-instore').addEventListener('click', e => {
+  const c = e.target.closest('[data-cart]'); if (c) { const id=c.dataset.cart; patch('items/'+id, { inCart: !D.items[id]?.inCart }); return; }
+  const x = e.target.closest('[data-extra]'); if (x) { const id=x.dataset.extra; patch('items/'+id, { status:'low', inCart:true, ...stamp() }); toast('かごに入れました'); }
+});
+$('#backStores').onclick = () => show('stores');
+$('#isEdit').onclick = () => openStore(curStore);
+$('#finishBtn').onclick = async () => {
+  const ids = Object.entries(D.items).filter(([,it]) => it.inCart && need(it) && (it.store===curStore || it.alt?.[curStore])).map(([id])=>id);
+  if (!ids.length) return;
+  const u = {}; const st = stamp();
+  ids.forEach(id => { u['items/'+id+'/status']='ok'; u['items/'+id+'/inCart']=false; u['items/'+id+'/updatedAt']=st.updatedAt; u['items/'+id+'/by']=st.by; });
+  await update(R(), u).catch(fail); toast(`${ids.length}つを「ある」に戻しました`); show('stores');
+};
+
+// 買うもの
+function renderBuy(){
+  const groups = {}; itemsArr().filter(([,it])=>need(it)).forEach(([id,it]) => (groups[it.store||''] ??= []).push([id,it]));
+  const order = [...storesSorted().map(([id])=>id), ''].filter(id => groups[id]);
+  $('#buyEmpty').classList.toggle('hide', order.length>0);
+  $('#buyList').innerHTML = order.map(sid => `<div class="grp"><b>${esc(storeName(sid))}</b><span class="sub">買うもの ${groups[sid].length}</span></div>
+    ${groups[sid].map(([id,it]) => `<div class="line"><button class="iname" data-edit="${esc(id)}" style="font-weight:400;display:flex;flex-direction:column;align-items:flex-start;min-height:44px;justify-content:center"><span style="font-size:16px">${esc(it.name)}</span><span class="sub">${esc((PLACES.find(p=>p[0]===it.place)||['',''])[1])}${Object.keys(it.alt||{}).filter(a=>D.stores[a]).length?'・'+esc(Object.keys(it.alt).filter(a=>D.stores[a]).map(storeName).join('・'))+'でも':''}</span></button><span class="tag ${it.status}">${it.status==='out'?'ない':'少ない'}</span></div>`).join('')}`).join('');
+}
+$('#buyList').onclick = e => { const b=e.target.closest('[data-edit]'); if(b) openItem(b.dataset.edit); };
+
+// ---- 登録の画面 ----
+function openSheet(id){ $(id).classList.remove('hide'); $(id).scrollTop=0; }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('.sheet').classList.add('hide'));
+function opts(el, list, sel, multi){ el.innerHTML = list.map(([k,l]) => `<button type="button" class="opt${multi?' multi':''}" data-v="${esc(k)}" aria-pressed="${multi?!!sel[k]:sel===k}">${esc(l)}</button>`).join(''); }
+function picked(el){ return [...el.querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.v); }
+function single(el, after){ el.onclick = e => { const b=e.target.closest('.opt'); if(!b) return; el.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); if (after) after(); }; }
+function multi(el){ el.onclick = e => { const b=e.target.closest('.opt'); if(b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed')!=='true'); }; }
+
+let editItem = null;
+function openItem(id){
+  editItem = id; const it = id ? D.items[id] : { name:'', place, store:'', alt:{}, status:'ok' };
+  $('#itTitle').textContent = id ? '品物カードを直す' : '品物を登録';
+  $('#itSave').textContent = id ? '保存する' : '登録する';
+  $('#itDelete').classList.toggle('hide', !id);
+  $('#itName').value = it.name || '';
+  const st = storesSorted().map(([k,s])=>[k,s.name]);
+  opts($('#itPlace'), PLACES, it.place || place); single($('#itPlace'));
+  opts($('#itStore'), [['','決めていない'],...st], it.store || '');
+  const drawAlt = () => { const main = picked($('#itStore'))[0] || ''; const cur = Object.fromEntries(picked($('#itAlt')).map(k=>[k,true])); opts($('#itAlt'), st.filter(([k])=>k!==main), $('#itAlt').dataset.init ? cur : (it.alt||{}), true); $('#itAlt').dataset.init='1'; };
+  delete $('#itAlt').dataset.init; drawAlt(); multi($('#itAlt'));
+  single($('#itStore'), drawAlt);
+  opts($('#itStatus'), STATUS, it.status || 'ok'); single($('#itStatus'));
+  openSheet('#itemSheet'); if (!id) setTimeout(()=>$('#itName').focus(), 50);
+}
+$('#itSave').onclick = () => {
+  const name = $('#itName').value.trim(); if (!name) { toast('名前を入れてください'); return; }
+  const store = picked($('#itStore'))[0] || '';
+  const alt = Object.fromEntries(picked($('#itAlt')).filter(k=>k!==store).map(k=>[k,true]));
+  const status = picked($('#itStatus'))[0] || 'ok';
+  const pl = picked($('#itPlace'))[0] || place;
+  const base = editItem ? D.items[editItem] : { createdAt: Date.now(), inCart:false };
+  const id = editItem || push(R('items')).key;
+  write('items/'+id, { ...base, name, place:pl, store, alt, status, inCart: status==='ok' ? false : !!base.inCart, ...stamp() });
+  $('#itemSheet').classList.add('hide'); toast(editItem ? '保存しました' : '登録しました');
+};
+let armed = '';
+function confirmTap(btn, key, label){ if (armed!==key){ armed=key; btn.textContent='もう一度押すと消えます'; setTimeout(()=>{ if(armed===key){ armed=''; btn.textContent=label; } }, 4000); return false; } armed=''; btn.textContent=label; return true; }
+$('#itDelete').onclick = e => { if (!confirmTap(e.target, 'i'+editItem, 'この品物カードを消す')) return; del('items/'+editItem); $('#itemSheet').classList.add('hide'); toast('消しました'); };
+
+let editStore = null;
+function fillPay(sel){
+  const cards = Object.entries(D.cards);
+  $('#stPay').innerHTML = '<option value="">まだ決めていない</option>' + cards.map(([k,c])=>`<option value="${esc(k)}">${esc(c.name)}(${c.type==='debit'?'デビット':'クレジット'})</option>`).join('') + '<option value="cash">現金</option>';
+  $('#stPay').value = sel || '';
+}
+function openStore(id){
+  editStore = id; const s = id ? D.stores[id] : { name:'', pay:'', points:'' };
+  $('#stTitle').textContent = id ? 'お店を直す' : 'お店を登録';
+  $('#stSave').textContent = id ? '保存する' : '登録する';
+  $('#stDelete').classList.toggle('hide', !id);
+  $('#stName').value = s.name || ''; $('#stPts').value = s.points || ''; fillPay(s.pay);
+  openSheet('#storeSheet');
+}
+$('#stSave').onclick = () => {
+  const name = $('#stName').value.trim(); if (!name) { toast('お店の名前を入れてください'); return; }
+  const base = editStore ? D.stores[editStore] : { order: storesSorted().length + 1 };
+  const id = editStore || push(R('stores')).key;
+  write('stores/'+id, { ...base, name, pay: $('#stPay').value, points: $('#stPts').value.trim() });
+  $('#storeSheet').classList.add('hide'); toast(editStore ? '保存しました' : '登録しました');
+};
+$('#stDelete').onclick = e => {
+  if (!confirmTap(e.target, 's'+editStore, 'このお店を消す')) return;
+  const u = { ['stores/'+editStore]: null };
+  Object.entries(D.items).forEach(([iid,it]) => { if (it.store===editStore) u['items/'+iid+'/store']=''; if (it.alt?.[editStore]) u['items/'+iid+'/alt/'+editStore]=null; });
+  update(R(), u).catch(fail); $('#storeSheet').classList.add('hide'); if (view==='instore') show('stores'); toast('消しました');
+};
+$('#stAddCard').onclick = () => openCard(null, true);
+
+let editCard = null, cardFromStore = false;
+function openCard(id, fromStore){
+  editCard = id; cardFromStore = !!fromStore; const c = id ? D.cards[id] : { name:'', type:'credit', points:'' };
+  $('#cdTitle').textContent = id ? 'カードを直す' : 'カードを登録';
+  $('#cdSave').textContent = id ? '保存する' : '登録する';
+  $('#cdDelete').classList.toggle('hide', !id);
+  $('#cdName').value = c.name || ''; $('#cdPts').value = c.points || '';
+  opts($('#cdType'), [['credit','クレジット'],['debit','デビット']], c.type || 'credit'); single($('#cdType'));
+  openSheet('#cardSheet');
+}
+$('#cdSave').onclick = () => {
+  const name = $('#cdName').value.trim(); if (!name) { toast('カードの名前を入れてください'); return; }
+  if (/\d{4}[\s-]?\d{4}/.test(name)) { toast('カード番号は入れないでください'); return; }
+  const id = editCard || push(R('cards')).key;
+  const v = { name, type: picked($('#cdType'))[0] || 'credit', points: $('#cdPts').value.trim() };
+  write('cards/'+id, v); D.cards[id] = v;
+  $('#cardSheet').classList.add('hide'); toast(editCard ? '保存しました' : '登録しました');
+  if (cardFromStore) fillPay(id);
+};
+$('#cdDelete').onclick = e => {
+  if (!confirmTap(e.target, 'c'+editCard, 'このカードを消す')) return;
+  const u = { ['cards/'+editCard]: null };
+  Object.entries(D.stores).forEach(([sid,s]) => { if (s.pay===editCard) u['stores/'+sid+'/pay']=''; });
+  update(R(), u).catch(fail); $('#cardSheet').classList.add('hide'); toast('消しました');
+};
+
+// まだログイン前でも、前回の中身があればすぐ描く
+if (!FIREBASE_CONFIG.apiKey) { $('#login').classList.remove('hide'); $('#lgMsg').textContent = 'まだ準備中です(Firebase の設定が入っていません)'; }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
