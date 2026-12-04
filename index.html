@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>買い物</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.6/Sortable.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -31,6 +32,8 @@ h1{margin:0;font-size:28px;font-weight:700;line-height:1.2}
 .chip{height:36px;padding:0 14px;border-radius:18px;border:1px solid #E3E3E3;background:#fff;font-size:14px;white-space:nowrap;flex:none}
 .chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.icard,.scard{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.drag-ghost{opacity:.35}.drag-chosen{box-shadow:0 10px 24px rgba(0,0,0,.18);transform:scale(1.02)}
 .icard{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;background:#fff}
 .iname{font-size:16px;font-weight:700;line-height:1.3;text-align:left;background:none;border:0;padding:0}
 .istore{font-size:12px;color:var(--mut)}
@@ -114,13 +117,14 @@ nav.tabs button[aria-current=page]{color:var(--g);font-weight:700}
   <div class="chips" id="placeChips" role="group" aria-label="置き場所"></div>
   <h1>うちにあるもの</h1>
   <p class="sub" id="syncNote" style="margin:4px 0 8px"></p>
+  <p class="sub" style="margin:0 0 8px">カードを長押しすると、並べ替えられます</p>
   <div class="grid" id="homeGrid"></div>
   <p class="empty hide" id="homeEmpty">この置き場所の品物はまだありません。右下の + から登録できます。</p>
 </main>
 
 <!-- お店 -->
 <main id="v-stores" class="page hide">
-  <p class="sub">今いるお店をタップ</p>
+  <p class="sub">今いるお店をタップ(長押しで並べ替え)</p>
   <h1>お店</h1>
   <div class="list" id="storeList"></div>
   <button class="dash" id="addStoreBtn" style="width:100%;margin-top:12px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>お店を登録する</button>
@@ -306,11 +310,13 @@ function show(v){
 const storesSorted = () => Object.entries(D.stores).sort((a,b)=>(a[1].order||99)-(b[1].order||99) || a[1].name.localeCompare(b[1].name));
 const storeName = id => D.stores[id]?.name || 'お店を決めていない';
 const need = it => it.status==='low' || it.status==='out';
-const itemsArr = () => Object.entries(D.items).sort((a,b)=>(a[1].createdAt||0)-(b[1].createdAt||0));
+const ord = it => (typeof it.order === 'number' ? it.order : 1e15 + (it.createdAt||0));
+const itemsArr = () => Object.entries(D.items).sort((a,b)=>ord(a[1])-ord(b[1]));
 function payText(s){ if(!s.pay) return '払い方:まだ決めていない'; if(s.pay==='cash') return '払い方:現金'; const c=D.cards[s.pay]; return c ? `払い方:${c.name}${c.points?'・'+c.points:''}` : '払い方:まだ決めていない'; }
 
+let dragging = false;
 function render(){
-  if (!me) return;
+  if (!me || dragging) return;
   if (view==='home') renderHome(); else if (view==='stores') renderStores(); else if (view==='instore') renderInStore(); else renderBuy();
 }
 
@@ -319,7 +325,7 @@ function renderHome(){
   $('#placeChips').innerHTML = PLACES.map(([k,l]) => `<button class="chip" data-p="${k}" aria-pressed="${k===place}">${l}</button>`).join('');
   const list = itemsArr().filter(([,it]) => it.place===place);
   $('#homeEmpty').classList.toggle('hide', list.length>0);
-  $('#homeGrid').innerHTML = list.map(([id,it]) => `<div class="icard"><button class="iname" data-edit="${esc(id)}">${esc(it.name)}</button><div class="istore">${esc(it.store?storeName(it.store):'お店を決めていない')}</div>
+  $('#homeGrid').innerHTML = list.map(([id,it]) => `<div class="icard" data-id="${esc(id)}"><button class="iname" data-edit="${esc(id)}">${esc(it.name)}</button><div class="istore">${esc(it.store?storeName(it.store):'お店を決めていない')}</div>
     <div class="seg3" role="group" aria-label="${esc(it.name)}の状態">${STATUS.map(([k,l]) => `<button data-id="${esc(id)}" data-s="${k}" class="${it.status===k?'on-'+k:''}" aria-pressed="${it.status===k}">${l}</button>`).join('')}</div></div>`).join('');
 }
 $('#placeChips').onclick = e => { const b=e.target.closest('[data-p]'); if(b){ place=b.dataset.p; renderHome(); } };
@@ -489,6 +495,22 @@ $('#cdDelete').onclick = e => {
 
 // まだログイン前でも、前回の中身があればすぐ描く
 if (!FIREBASE_CONFIG.apiKey) { $('#login').classList.remove('hide'); $('#lgMsg').textContent = 'まだ準備中です(Firebase の設定が入っていません)'; }
+// ---- 長押しで並べ替え ----
+let justDragged = 0;
+function makeSortable(el, onDone){
+  if (!window.Sortable) return;
+  Sortable.create(el, {
+    animation: 150, delay: 350, delayOnTouchOnly: true, touchStartThreshold: 6,
+    filter: '.seg3, .seg3 button', preventOnFilter: false,
+    ghostClass: 'drag-ghost', chosenClass: 'drag-chosen',
+    onStart: () => { dragging = true; if (navigator.vibrate) navigator.vibrate(10); },
+    onEnd: e => { dragging = false; justDragged = Date.now(); if (e.oldIndex !== e.newIndex) onDone([...el.children].map(c => c.dataset.id || c.dataset.open).filter(Boolean)); render(); }
+  });
+}
+makeSortable($('#homeGrid'), ids => { const u = {}; ids.forEach((id,i) => { u['items/'+id+'/order'] = i; }); update(R(), u).catch(fail); });
+makeSortable($('#storeList'), ids => { const u = {}; ids.forEach((id,i) => { u['stores/'+id+'/order'] = i + 1; }); update(R(), u).catch(fail); });
+$('#storeList').addEventListener('click', e => { if (Date.now() - justDragged < 400) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
