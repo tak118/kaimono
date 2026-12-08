@@ -34,6 +34,15 @@ h1{margin:0;font-size:28px;font-weight:700;line-height:1.2}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .icard,.scard{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .drag-ghost{opacity:.35}.drag-chosen{box-shadow:0 10px 24px rgba(0,0,0,.18);transform:scale(1.02)}
+.fblock{border-bottom:1px solid #EFEFEF}
+.fhead{display:flex;align-items:center;gap:8px;min-height:52px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ftoggle{flex:1;display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;min-height:52px;text-align:left}
+.ftoggle svg{transition:transform .15s}.ftoggle[aria-expanded=true] svg{transform:rotate(90deg)}
+.fname{font-size:17px;font-weight:700}.fcount{font-size:14px;color:var(--mut)}
+.fbadge{font-size:11px;font-weight:700;color:var(--out-ink);background:var(--out);border-radius:8px;padding:2px 7px;white-space:nowrap}
+.fmenu{width:44px;height:32px;border-radius:10px;border:0;background:#F2F2F0;color:var(--g);font-weight:700;letter-spacing:1px;padding:0}
+.fgrid{padding:4px 0 14px}.fgrid.hide{display:none}
+.fempty{font-size:13px;color:var(--mut);padding:2px 0 12px}
 .icard{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;background:#fff}
 .iname{font-size:16px;font-weight:700;line-height:1.3;text-align:left;background:none;border:0;padding:0}
 .istore{font-size:12px;color:var(--mut)}
@@ -117,8 +126,9 @@ nav.tabs button[aria-current=page]{color:var(--g);font-weight:700}
   <div class="chips" id="placeChips" role="group" aria-label="置き場所"></div>
   <h1>うちにあるもの</h1>
   <p class="sub" id="syncNote" style="margin:4px 0 8px"></p>
-  <p class="sub" style="margin:0 0 8px">カードを長押しすると、並べ替えられます</p>
-  <div class="grid" id="homeGrid"></div>
+  <p class="sub" style="margin:0 0 8px">フォルダの名前を押すと開く・閉じる。長押しで並べ替え(フォルダも品物も)</p>
+  <div id="homeGrid"></div>
+  <button class="dash" id="addFolderBtn" style="width:100%;margin-top:14px;height:46px;font-size:14px">+ フォルダを作る</button>
   <p class="empty hide" id="homeEmpty">この置き場所の品物はまだありません。右下の + から登録できます。</p>
 </main>
 
@@ -169,6 +179,7 @@ nav.tabs button[aria-current=page]{color:var(--g);font-weight:700}
     <h1 id="itTitle">品物を登録</h1>
     <div class="field"><label for="itName">名前</label><input id="itName" class="inp" autocomplete="off"></div>
     <div class="field"><span class="lb">置き場所</span><div class="opts four" id="itPlace"></div></div>
+    <div class="field"><label for="itFolder">フォルダ(置き場所の中の種類)</label><select id="itFolder" class="inp"></select></div>
     <div class="field"><span class="lb">いつものお店(1つ)</span><div class="opts" id="itStore"></div></div>
     <div class="field"><span class="lb">ほかに買えるお店(いくつでも)</span><div class="opts" id="itAlt"></div></div>
     <div class="field"><span class="lb">今の状態</span><div class="opts three" id="itStatus"></div>
@@ -176,6 +187,19 @@ nav.tabs button[aria-current=page]{color:var(--g);font-weight:700}
     <button class="ghost hide" id="itDelete">この品物カードを消す</button>
   </div>
   <div class="bottombar"><button class="pri" id="itSave">登録する</button></div>
+</section>
+
+<!-- フォルダの作成・編集 -->
+<section id="folderSheet" class="sheet hide" aria-label="フォルダ">
+  <div class="top"><button class="link" data-close>やめる</button><b>フォルダ</b><span style="width:48px"></span></div>
+  <div class="body">
+    <h1 id="fdTitle">フォルダを作る</h1>
+    <div class="field"><label for="fdName">フォルダの名前</label><input id="fdName" class="inp" autocomplete="off"></div>
+    <div class="field"><span class="lb">置き場所</span><div class="inp" id="fdPlace" style="display:flex;align-items:center;background:var(--soft);border:0"></div></div>
+    <div class="note">フォルダの順番は、フォルダの名前を長押しして動かします。フォルダを消しても、中の品物カードは消えずに「フォルダに入れない」に移ります。</div>
+    <button class="ghost hide" id="fdDelete">このフォルダを消す</button>
+  </div>
+  <div class="bottombar"><button class="pri" id="fdSave">作る</button></div>
 </section>
 
 <!-- お店の登録・編集 -->
@@ -230,7 +254,7 @@ const STATUS = [['ok','ある'],['low','少ない'],['out','ない']];
 const ICON_CARD = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A1A1A" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>';
 const ICON_CHECK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 
-let D = { items:{}, stores:{}, cards:{} };
+let D = { items:{}, stores:{}, cards:{}, folders:{} };
 try { const c = JSON.parse(localStorage.getItem('kaimonoCache') || 'null'); if (c) D = c; } catch {}
 let view = 'home', place = 'fridge', curStore = null, me = null;
 
@@ -271,9 +295,9 @@ function subscribe(){
   onValue(R(), snap => {
     clearTimeout(t); $('#syncNote').textContent = '';
     const v = snap.val() || {};
-    D = { items: v.items || {}, stores: v.stores || {}, cards: v.cards || {} };
+    D = { items: v.items || {}, stores: v.stores || {}, cards: v.cards || {}, folders: v.folders || {} };
     try { localStorage.setItem('kaimonoCache', JSON.stringify(D)); } catch {}
-    if (first) { first = false; if (!v.seeded) seed(); }
+    if (first) { first = false; if (!v.seeded) seed().then(() => seedFolders()); else if (!v.foldersSeeded) seedFolders(); }
     render();
   }, err => { clearTimeout(t); $('#syncNote').textContent = '読みこめませんでした。このアカウントでは使えないかもしれません'; console.error(err); });
 }
@@ -294,6 +318,36 @@ async function seed(){
   it.forEach(([name,pl,store,alt],i) => { items['i'+(now+i).toString(36)] = { name, place:pl, store, alt: Object.fromEntries((alt||[]).map(a=>[a,true])), status:'ok', inCart:false, createdAt: now+i, updatedAt: now }; });
   await update(R(), { stores: st, items, seeded: true }).catch(fail);
 }
+
+// 最初のフォルダ(あとで全部変えられる)と、今ある品物の振り分け
+const MEAT = ['肉','鶏','豚','牛','ひき','鮭','サーモン','魚','さば','ツナ','エビ','えび','ハム','ベーコン','ソーセージ','ウインナー','たら','いか'];
+const VEG = ['野菜','ブロッコリー','ほうれん','キャベツ','レタス','トマト','きゅうり','にんじん','人参','玉ねぎ','たまねぎ','ねぎ','じゃがいも','かぼちゃ','ピーマン','なす','もやし','きのこ','しめじ','まいたけ','えのき','生姜','しょうが','にんにく','大根','白菜','アボカド','果物','りんご','バナナ','レモン','ベリー','いちご','みかん','オレンジ','キウイ','ぶどう','フルーツ','枝豆','コーン'];
+const FOLDER_SEED = {
+  fridge: [['卵・乳製品',['卵','たまご','牛乳','ミルク','ヨーグルト','チーズ','バター','クリーム']],['肉・魚',MEAT],['野菜・果物',VEG],['豆腐・納豆・発酵',['豆腐','納豆','味噌','みそ','キムチ','漬物','ぬか']],['調味料・ソース',['しょうゆ','醤油','ソース','マヨ','ケチャップ','ドレッシング','ポン酢','わさび','からし','ジャム','たれ']],['その他',null]],
+  freezer: [['肉・魚',MEAT],['野菜',VEG],['ご飯・作り置き',['ご飯','ごはん','作り置き','ランチ','弁当','炊き込み','うどん','餃子','パン']],['その他',null]],
+  pantry: [['主食(米・麺・パン)',['米','麺','パスタ','パン','うどん','そば','そうめん','オートミール','シリアル','もち']],['調味料・油',['しょうゆ','醤油','みりん','酒','油','オイル','塩','砂糖','酢','だし','胡椒','こしょう','スパイス','ソース','味噌','ごま']],['乾物・缶詰',['缶','乾','のり','海苔','わかめ','昆布','ツナ','豆','ひじき','かつお']],['おやつ・飲み物',['お菓子','菓子','チョコ','ナッツ','コーヒー','茶','ジュース','水','プロテイン','クッキー']]],
+  daily: [['ペーパー類',['ペーパー','ティッシュ','トイレ']],['洗剤・掃除',['洗剤','洗濯','食器','スポンジ','ゴミ袋','ごみ袋','掃除','漂白','ラップ','ホイル']],['赤ちゃん用品',['おむつ','オムツ','おしりふき','ミルク','哺乳','ベビー']],['体・洗面',['シャンプー','ボディ','歯','石鹸','せっけん','ハンド','綿棒','化粧','コンディショナー','ひげ']]]
+};
+async function seedFolders(){
+  const s = await get(R('foldersSeeded')); if (s.exists()) return;
+  const u = { foldersSeeded: true }; const made = {}; let n = 0;
+  Object.entries(FOLDER_SEED).forEach(([pl, list]) => list.forEach(([name, keys], i) => {
+    const id = 'f' + (Date.now() + (n++)).toString(36); made[pl] ??= []; made[pl].push([id, keys]);
+    u['folders/' + id] = { name, place: pl, order: i };
+  }));
+  Object.entries(D.items).forEach(([iid, it]) => {
+    if (it.folder) return;
+    const list = made[it.place] || [];
+    let hit = list.find(([, keys]) => keys && keys.some(k => it.name.includes(k)));
+    if (!hit) hit = list.find(([, keys]) => keys === null);
+    if (hit) u['items/' + iid + '/folder'] = hit[0];
+  });
+  await update(R(), u).catch(fail);
+}
+const foldersOf = pl => Object.entries(D.folders).filter(([,f]) => f.place===pl).sort((a,b)=>(a[1].order??99)-(b[1].order??99) || a[1].name.localeCompare(b[1].name,'ja'));
+let openState = {}; try { openState = JSON.parse(localStorage.getItem('kaimonoOpen') || '{}'); } catch {}
+const isOpen = fid => openState[fid] !== false;
+function setOpen(fid, v){ openState[fid] = v; try { localStorage.setItem('kaimonoOpen', JSON.stringify(openState)); } catch {} }
 
 // ---- 画面切りかえ ----
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => show(b.dataset.v));
@@ -336,11 +390,26 @@ function renderHome(){
   $('#placeChips').innerHTML = PLACES.map(([k,l]) => `<button class="chip" data-p="${k}" aria-pressed="${k===place}">${l}</button>`).join('');
   const list = itemsArr().filter(([,it]) => it.place===place);
   $('#homeEmpty').classList.toggle('hide', list.length>0);
-  $('#homeGrid').innerHTML = list.map(([id,it]) => `<div class="icard" data-id="${esc(id)}"><button class="iname" data-edit="${esc(id)}">${esc(it.name)}</button><div class="istore">${esc(it.store?storeName(it.store):'お店を決めていない')}</div>
-    <div class="seg3" role="group" aria-label="${esc(it.name)}の状態">${STATUS.map(([k,l]) => `<button data-id="${esc(id)}" data-s="${k}" class="${it.status===k?'on-'+k:''}" aria-pressed="${it.status===k}">${l}</button>`).join('')}</div></div>`).join('');
+  const card = ([id,it]) => `<div class="icard" data-id="${esc(id)}"><button class="iname" data-edit="${esc(id)}">${esc(it.name)}</button><div class="istore">${esc(it.store?storeName(it.store):'お店を決めていない')}</div>
+    <div class="seg3" role="group" aria-label="${esc(it.name)}の状態">${STATUS.map(([k,l]) => `<button data-id="${esc(id)}" data-s="${k}" class="${it.status===k?'on-'+k:''}" aria-pressed="${it.status===k}">${l}</button>`).join('')}</div></div>`;
+  const fs = foldersOf(place); const known = new Set(fs.map(([fid])=>fid));
+  const groups = fs.map(([fid,f]) => [fid, f.name, list.filter(([,it]) => it.folder===fid)]);
+  const loose = list.filter(([,it]) => !it.folder || !known.has(it.folder));
+  if (loose.length) groups.push(['_none', 'フォルダに入れない', loose]);
+  $('#homeGrid').innerHTML = groups.map(([fid, name, its]) => {
+    const open = isOpen(fid + ':' + place); const low = its.filter(([,it]) => need(it)).length;
+    return `<div class="fblock" data-fid="${esc(fid)}"><div class="fhead">
+      <button class="ftoggle" data-toggle="${esc(fid)}" aria-expanded="${open}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="fname">${esc(name)}</span><span class="fcount">(${its.length})</span>${low?`<span class="fbadge">買う ${low}</span>`:''}</button>
+      ${fid==='_none'?'':`<button class="fmenu" data-fmenu="${esc(fid)}" aria-label="${esc(name)}のフォルダを直す">•••</button>`}</div>
+      <div class="fgrid${open?'':' hide'}"><div class="grid" data-items="${esc(fid)}">${its.map(card).join('')}</div>${its.length?'':'<p class="fempty">まだ品物がありません。品物カードの画面でこのフォルダを選ぶと入ります。</p>'}</div></div>`;
+  }).join('');
+  bindHomeSort();
 }
 $('#placeChips').onclick = e => { const b=e.target.closest('[data-p]'); if(b){ place=b.dataset.p; renderHome(); } };
 $('#homeGrid').onclick = e => {
+  if (Date.now() - justDragged < 400) return;
+  const tg = e.target.closest('[data-toggle]'); if (tg) { const k = tg.dataset.toggle + ':' + place; setOpen(k, !isOpen(k)); renderHome(); return; }
+  const fm = e.target.closest('[data-fmenu]'); if (fm) { openFolder(fm.dataset.fmenu); return; }
   const s = e.target.closest('[data-s]'); if (s) { const id=s.dataset.id; patch('items/'+id, { status:s.dataset.s, inCart:false, ...stamp() }); return; }
   const ed = e.target.closest('[data-edit]'); if (ed) openItem(ed.dataset.edit);
 };
@@ -422,7 +491,7 @@ function picked(el){ return [...el.querySelectorAll('[aria-pressed=true]')].map(
 function single(el, after){ el.onclick = e => { const b=e.target.closest('.opt'); if(!b) return; el.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); if (after) after(); }; }
 function multi(el){ el.onclick = e => { const b=e.target.closest('.opt'); if(b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed')!=='true'); }; }
 
-let editItem = null;
+let editItem = null, homeFolderHint = '';
 function openItem(id){
   editItem = id; const it = id ? D.items[id] : { name:'', place, store:'', alt:{}, status:'ok' };
   $('#itTitle').textContent = id ? '品物カードを直す' : '品物を登録';
@@ -430,7 +499,8 @@ function openItem(id){
   $('#itDelete').classList.toggle('hide', !id);
   $('#itName').value = it.name || '';
   const st = storesSorted().map(([k,s])=>[k,s.name]);
-  opts($('#itPlace'), PLACES, it.place || place); single($('#itPlace'));
+  opts($('#itPlace'), PLACES, it.place || place); single($('#itPlace'), () => fillFolders(picked($('#itPlace'))[0] || place, ''));
+  fillFolders(it.place || place, id ? (it.folder || '') : (homeFolderHint || ''));
   opts($('#itStore'), [['','決めていない'],...st], it.store || '');
   const drawAlt = () => { const main = picked($('#itStore'))[0] || ''; const cur = Object.fromEntries(picked($('#itAlt')).map(k=>[k,true])); opts($('#itAlt'), st.filter(([k])=>k!==main), $('#itAlt').dataset.init ? cur : (it.alt||{}), true); $('#itAlt').dataset.init='1'; };
   delete $('#itAlt').dataset.init; drawAlt(); multi($('#itAlt'));
@@ -444,14 +514,47 @@ $('#itSave').onclick = () => {
   const alt = Object.fromEntries(picked($('#itAlt')).filter(k=>k!==store).map(k=>[k,true]));
   const status = picked($('#itStatus'))[0] || 'ok';
   const pl = picked($('#itPlace'))[0] || place;
+  const folder = ($('#itFolder').value && $('#itFolder').value !== '__new') ? $('#itFolder').value : '';
   const base = editItem ? D.items[editItem] : { createdAt: Date.now(), inCart:false };
   const id = editItem || push(R('items')).key;
-  write('items/'+id, { ...base, name, place:pl, store, alt, status, inCart: status==='ok' ? false : !!base.inCart, ...stamp() });
+  write('items/'+id, { ...base, name, place:pl, folder, store, alt, status, inCart: status==='ok' ? false : !!base.inCart, ...stamp() });
   $('#itemSheet').classList.add('hide'); toast(editItem ? '保存しました' : '登録しました');
 };
 let armed = '';
 function confirmTap(btn, key, label){ if (armed!==key){ armed=key; btn.textContent='もう一度押すと消えます'; setTimeout(()=>{ if(armed===key){ armed=''; btn.textContent=label; } }, 4000); return false; } armed=''; btn.textContent=label; return true; }
 $('#itDelete').onclick = e => { if (!confirmTap(e.target, 'i'+editItem, 'この品物カードを消す')) return; del('items/'+editItem); $('#itemSheet').classList.add('hide'); toast('消しました'); };
+
+let editFolder = null, folderFromItem = false;
+function openFolder(fid, fromItem){
+  editFolder = fid; folderFromItem = !!fromItem; const f = fid ? D.folders[fid] : { name:'', place: fromItem ? (picked($('#itPlace'))[0] || place) : place };
+  $('#fdTitle').textContent = fid ? 'フォルダを直す' : 'フォルダを作る';
+  $('#fdSave').textContent = fid ? '保存する' : '作る';
+  $('#fdDelete').classList.toggle('hide', !fid);
+  $('#fdName').value = f.name || ''; $('#fdPlace').textContent = (PLACES.find(p=>p[0]===f.place)||['',''])[1]; $('#fdPlace').dataset.pl = f.place;
+  openSheet('#folderSheet'); if (!fid) setTimeout(()=>$('#fdName').focus(), 50);
+}
+$('#addFolderBtn').onclick = () => openFolder(null);
+$('#fdSave').onclick = () => {
+  const name = $('#fdName').value.trim(); if (!name) { toast('フォルダの名前を入れてください'); return; }
+  const pl = $('#fdPlace').dataset.pl;
+  const base = editFolder ? D.folders[editFolder] : { place: pl, order: foldersOf(pl).length };
+  const id = editFolder || push(R('folders')).key;
+  const v = { ...base, name }; write('folders/'+id, v); D.folders[id] = v;
+  $('#folderSheet').classList.add('hide'); toast(editFolder ? '保存しました' : 'フォルダを作りました');
+  if (folderFromItem) { fillFolders(pl, id); }
+};
+$('#fdDelete').onclick = e => {
+  if (!confirmTap(e.target, 'f'+editFolder, 'このフォルダを消す')) return;
+  const u = { ['folders/'+editFolder]: null };
+  Object.entries(D.items).forEach(([iid,it]) => { if (it.folder===editFolder) u['items/'+iid+'/folder'] = ''; });
+  update(R(), u).catch(fail); $('#folderSheet').classList.add('hide'); toast('消しました');
+};
+function fillFolders(pl, sel){
+  $('#itFolder').innerHTML = foldersOf(pl).map(([k,f]) => `<option value="${esc(k)}">${esc(f.name)}</option>`).join('') + '<option value="">フォルダに入れない</option><option value="__new">+ 新しいフォルダを作る</option>';
+  $('#itFolder').value = (sel && D.folders[sel] && D.folders[sel].place===pl) ? sel : '';
+  $('#itFolder').dataset.prev = $('#itFolder').value;
+}
+$('#itFolder').onchange = () => { if ($('#itFolder').value === '__new') { $('#itFolder').value = $('#itFolder').dataset.prev || ''; openFolder(null, true); } else $('#itFolder').dataset.prev = $('#itFolder').value; };
 
 let editStore = null;
 function fillPay(sel){
@@ -525,7 +628,18 @@ function makeSortable(el, onDone, extraFilter){
 function bindRouteLists(root){
   document.querySelectorAll(root + ' [data-route]').forEach(el => { if (el._sortable) return; el._sortable = true; makeSortable(el, ids => saveRoute(el.dataset.route, ids), '.check'); });
 }
-makeSortable($('#homeGrid'), ids => { const u = {}; ids.forEach((id,i) => { u['items/'+id+'/order'] = i; }); update(R(), u).catch(fail); });
+function bindHomeSort(){
+  if (!window.Sortable) return;
+  const root = $('#homeGrid');
+  if (!root._sortable) { root._sortable = true;
+    Sortable.create(root, { animation: 150, delay: 350, delayOnTouchOnly: true, touchStartThreshold: 6, handle: '.fhead', filter: '.fmenu', preventOnFilter: false, draggable: '.fblock',
+      ghostClass: 'drag-ghost', chosenClass: 'drag-chosen',
+      onStart: () => { dragging = true; }, onEnd: e => { dragging = false; justDragged = Date.now();
+        if (e.oldIndex !== e.newIndex) { const u = {}; [...root.children].map(c => c.dataset.fid).filter(f => f && f !== '_none').forEach((fid,i) => { u['folders/'+fid+'/order'] = i; }); update(R(), u).catch(fail); }
+        render(); } });
+  }
+  root.querySelectorAll('[data-items]').forEach(g => makeSortable(g, ids => { const u = {}; ids.forEach((id,i) => { u['items/'+id+'/order'] = i; }); update(R(), u).catch(fail); }));
+}
 makeSortable($('#storeList'), ids => { const u = {}; ids.forEach((id,i) => { u['stores/'+id+'/order'] = i + 1; }); update(R(), u).catch(fail); });
 $('#storeList').addEventListener('click', e => { if (Date.now() - justDragged < 400) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
