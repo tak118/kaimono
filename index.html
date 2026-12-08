@@ -632,6 +632,26 @@ function makeSortable(el, onDone, extraFilter){
 function bindRouteLists(root){
   document.querySelectorAll(root + ' [data-route]').forEach(el => { if (el._sortable) return; el._sortable = true; makeSortable(el, ids => saveRoute(el.dataset.route, ids), '.check'); });
 }
+// カードを持ったまま閉じたフォルダの名前の上で止めると、そのフォルダが開く
+let itemDragging = false, springTimer = 0, springHead = null;
+function springAt(x, y){
+  if (!itemDragging) return;
+  const el = document.elementFromPoint(x, y); const head = el && el.closest('#homeGrid .fhead');
+  if (head === springHead) return;
+  clearTimeout(springTimer); springHead = head;
+  if (!head) return;
+  const block = head.closest('.fblock'); const grid = block && block.querySelector('.fgrid');
+  if (!grid || !grid.classList.contains('hide')) return;
+  springTimer = setTimeout(() => {
+    grid.classList.remove('hide');
+    const t = head.querySelector('[data-toggle]'); if (t) { t.setAttribute('aria-expanded', 'true'); setOpen(t.dataset.toggle + ':' + place, true); }
+    if (navigator.vibrate) navigator.vibrate(10);
+  }, 500);
+}
+document.addEventListener('touchmove', e => { const t = e.touches && e.touches[0]; if (t) springAt(t.clientX, t.clientY); }, { passive: true });
+document.addEventListener('mousemove', e => springAt(e.clientX, e.clientY), { passive: true });
+document.addEventListener('dragover', e => springAt(e.clientX, e.clientY));
+
 function bindHomeSort(){
   if (!window.Sortable) return;
   const root = $('#homeGrid');
@@ -647,9 +667,9 @@ function bindHomeSort(){
     group: 'homeItems', animation: 150, delay: 350, delayOnTouchOnly: true, touchStartThreshold: 6,
     draggable: '.icard', filter: '.seg3, .seg3 button', preventOnFilter: false,
     ghostClass: 'drag-ghost', chosenClass: 'drag-chosen', emptyInsertThreshold: 40,
-    onStart: () => { dragging = true; if (navigator.vibrate) navigator.vibrate(10); },
+    onStart: () => { dragging = true; itemDragging = true; if (navigator.vibrate) navigator.vibrate(10); },
     onEnd: e => {
-      dragging = false; justDragged = Date.now();
+      dragging = false; itemDragging = false; clearTimeout(springTimer); springHead = null; justDragged = Date.now();
       const u = {};
       if (e.from !== e.to) {
         const fid = e.to.dataset.items; const iid = e.item.dataset.id;
