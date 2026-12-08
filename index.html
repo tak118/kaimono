@@ -42,6 +42,7 @@ h1{margin:0;font-size:28px;font-weight:700;line-height:1.2}
 .fbadge{font-size:11px;font-weight:700;color:var(--out-ink);background:var(--out);border-radius:8px;padding:2px 7px;white-space:nowrap}
 .fmenu{width:44px;height:32px;border-radius:10px;border:0;background:#F2F2F0;color:var(--g);font-weight:700;letter-spacing:1px;padding:0}
 .fgrid{padding:4px 0 14px}.fgrid.hide{display:none}
+.fgrid .grid{min-height:56px;border-radius:14px}.fgrid .grid:empty{border:1.5px dashed #D6D6D6}
 .fempty{font-size:13px;color:var(--mut);padding:2px 0 12px}
 .icard{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;background:#fff}
 .iname{font-size:16px;font-weight:700;line-height:1.3;text-align:left;background:none;border:0;padding:0}
@@ -404,7 +405,7 @@ function renderHome(){
     return `<div class="fblock" data-fid="${esc(fid)}"><div class="fhead">
       <button class="ftoggle" data-toggle="${esc(fid)}" aria-expanded="${open}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="fname">${esc(name)}</span><span class="fcount">(${its.length})</span>${low?`<span class="fbadge">買う ${low}</span>`:''}</button>
       ${fid==='_none'?'':`<button class="fmenu" data-fmenu="${esc(fid)}" aria-label="${esc(name)}のフォルダを直す">•••</button>`}</div>
-      <div class="fgrid${open?'':' hide'}"><div class="grid" data-items="${esc(fid)}">${its.map(card).join('')}</div>${its.length?'':'<p class="fempty">まだ品物がありません。品物カードの画面でこのフォルダを選ぶと入ります。</p>'}</div></div>`;
+      <div class="fgrid${open?'':' hide'}"><div class="grid" data-items="${esc(fid)}">${its.map(card).join('')}</div>${its.length?'':'<p class="fempty">まだ品物がありません。カードを長押しして、この枠に動かすと入ります。</p>'}</div></div>`;
   }).join('');
   bindHomeSort();
 }
@@ -641,7 +642,25 @@ function bindHomeSort(){
         if (e.oldIndex !== e.newIndex) { const u = {}; [...root.children].map(c => c.dataset.fid).filter(f => f && f !== '_none').forEach((fid,i) => { u['folders/'+fid+'/order'] = i; }); update(R(), u).catch(fail); }
         render(); } });
   }
-  root.querySelectorAll('[data-items]').forEach(g => makeSortable(g, ids => { const u = {}; ids.forEach((id,i) => { u['items/'+id+'/order'] = i; }); update(R(), u).catch(fail); }));
+  const ids = g => [...g.children].map(c => c.dataset.id).filter(Boolean);
+  root.querySelectorAll('[data-items]').forEach(g => Sortable.create(g, {
+    group: 'homeItems', animation: 150, delay: 350, delayOnTouchOnly: true, touchStartThreshold: 6,
+    draggable: '.icard', filter: '.seg3, .seg3 button', preventOnFilter: false,
+    ghostClass: 'drag-ghost', chosenClass: 'drag-chosen', emptyInsertThreshold: 40,
+    onStart: () => { dragging = true; if (navigator.vibrate) navigator.vibrate(10); },
+    onEnd: e => {
+      dragging = false; justDragged = Date.now();
+      const u = {};
+      if (e.from !== e.to) {
+        const fid = e.to.dataset.items; const iid = e.item.dataset.id;
+        if (iid) u['items/'+iid+'/folder'] = fid === '_none' ? '' : fid;
+        ids(e.from).forEach((id,i) => { u['items/'+id+'/order'] = i; });
+      }
+      if (e.from !== e.to || e.oldIndex !== e.newIndex) ids(e.to).forEach((id,i) => { u['items/'+id+'/order'] = i; });
+      if (Object.keys(u).length) update(R(), u).catch(fail);
+      render();
+    }
+  }));
 }
 makeSortable($('#storeList'), ids => { const u = {}; ids.forEach((id,i) => { u['stores/'+id+'/order'] = i + 1; }); update(R(), u).catch(fail); });
 $('#storeList').addEventListener('click', e => { if (Date.now() - justDragged < 400) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
